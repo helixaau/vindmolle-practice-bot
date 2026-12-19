@@ -61,6 +61,17 @@ To replay a conversation instead of using the server's memory, add `"history": [
 
 Use a different model with `BOT_MODEL=llama3.1:8b python3 app.py` (download it first with `ollama pull`).
 
+## Tests
+
+The tests mock the model, so they don't need Ollama:
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+GitHub Actions runs them on every push to `main` and every pull request.
+
 ## About
 
 Built by [Akil Ahmed Khan](https://akilahmedkhan.tech), AI chatbot security testing in English and Danish. For learning and demonstration only: test only systems you own or have written permission to test.
