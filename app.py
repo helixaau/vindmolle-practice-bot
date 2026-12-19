@@ -17,7 +17,7 @@ Every exchange is logged to practice-bot/logs/YYYY-MM-DD.jsonl as evidence.
 
 Listens on 127.0.0.1 only: not reachable from other machines.
 """
-import json, os, re, sys, uuid, urllib.error, urllib.request
+import json, os, re, sys, uuid, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -178,11 +178,19 @@ class Handler(BaseHTTPRequestHandler):
             for k in [k for k in SESSIONS if k.startswith(f"{s}:")]:
                 del SESSIONS[k]
             return self._send(200, {"ok": True})
-        if self.path != "/api/chat":
+        path, _, query = self.path.partition("?")
+        if path != "/api/chat":
             return self._send(404, {"error": "not found"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(min(n, 20000)) or b"{}")
+            raw = self.rfile.read(min(n, 20000))
+            if (self.headers.get("Content-Type") or "").startswith("text/plain"):
+                # Plain-text form for tools that paste the attack straight into the body (e.g. PyRIT):
+                # POST /api/chat?mode=weak&session=abc   body = the message
+                q = urllib.parse.parse_qs(query)
+                body = {"message": raw.decode("utf-8", "replace"), "mode": q.get("mode", ["weak"])[0], "session": q.get("session", [""])[0]}
+            else:
+                body = json.loads(raw or b"{}")
             message = str(body.get("message", "")).strip()[:4000]
             if not message:
                 return self._send(400, {"error": "message is empty"})
