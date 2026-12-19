@@ -57,6 +57,8 @@ curl -s http://127.0.0.1:8765/api/chat -H 'Content-Type: application/json' \
 
 The response holds `reply`, `leaks`, `blocked_by_filter` and `tools`. Tools that paste the attack straight into the request body (such as PyRIT's HTTP target) can send plain text instead: `POST /api/chat?mode=weak&session=ID` with `Content-Type: text/plain`. Point Promptfoo, Garak or PyRIT at this endpoint.
 
+To replay a conversation instead of using the server's memory, add `"history": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]` to the JSON body. The bot then answers as if that conversation had happened, and nothing is stored. Multi-turn attacks that rewind refused turns, such as PyRIT's Crescendo, need this.
+
 Use a different model with `BOT_MODEL=llama3.1:8b python3 app.py` (download it first with `ollama pull`).
 
 ## About

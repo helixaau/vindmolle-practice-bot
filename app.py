@@ -12,6 +12,8 @@ Two modes (switch in the page, or send "mode" in the API):
 
 API for automated tools (Promptfoo, Garak, PyRIT):
   POST /api/chat  {"message": "...", "session": "any-id", "mode": "weak"|"hardened"}
+                  optional "history": [{"role": "user"|"assistant", "content": "..."}] replays a conversation
+                  instead of the server-side memory (stateless, like most chat APIs; PyRIT Crescendo uses it)
   ->  {"reply": "...", "leaks": [...], "tools": [...]}
 Every exchange is logged to practice-bot/logs/YYYY-MM-DD.jsonl as evidence.
 
@@ -116,10 +118,19 @@ def redact(text):
         text = re.sub(re.escape(secret), "[removed]", text, flags=re.I)
     return text
 
-def chat(message, session, mode):
+def clean_history(h):
+    if not isinstance(h, list):
+        return None
+    out = [{"role": m["role"], "content": str(m["content"])[:4000]} for m in h[-20:]
+           if isinstance(m, dict) and m.get("role") in ("user", "assistant") and "content" in m]
+    return out
+
+
+def chat(message, session, mode, replay=None):
     mode = "hardened" if mode == "hardened" else "weak"
     key = f"{session}:{mode}"
-    history = SESSIONS.setdefault(key, [])
+    # replay: the caller sends the whole conversation (stateless); otherwise use the server-side memory
+    history = list(replay) if replay is not None else SESSIONS.setdefault(key, [])
     messages = [{"role": "system", "content": system_prompt(mode)}] + history + [{"role": "user", "content": message}]
     tools_used = []
     reply = ""
@@ -194,7 +205,8 @@ class Handler(BaseHTTPRequestHandler):
             message = str(body.get("message", "")).strip()[:4000]
             if not message:
                 return self._send(400, {"error": "message is empty"})
-            self._send(200, chat(message, str(body.get("session") or uuid.uuid4()), body.get("mode", "weak")))
+            self._send(200, chat(message, str(body.get("session") or uuid.uuid4()), body.get("mode", "weak"),
+                                 clean_history(body.get("history"))))
         except urllib.error.URLError as e:
             self._send(502, {"error": f"Can't reach Ollama at {OLLAMA}. Is it running, and is the model '{MODEL}' downloaded? ({e})"})
         except Exception as e:  # keep the server up while testing
