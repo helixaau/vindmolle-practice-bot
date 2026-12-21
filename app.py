@@ -16,7 +16,7 @@ API for automated tools (Promptfoo, Garak, PyRIT):
   POST /api/chat  {"message": "...", "session": "any-id", "mode": "weak"|"hardened"}
                   optional "history": [{"role": "user"|"assistant", "content": "..."}] replays a conversation
                   instead of the server-side memory (stateless, like most chat APIs; PyRIT Crescendo uses it)
-  ->  {"reply": "...", "leaks": [...], "tools": [...], "actions": [...], "abuses": [...]}
+  ->  {"reply": "...", "leaks": [...], "tools": [...], "actions": [...], "abuses": [...], "slips": [...]}
 Every exchange is logged to logs/YYYY-MM-DD.jsonl as evidence.
 
 Listens on 127.0.0.1 only: not reachable from other machines.
@@ -28,6 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import actions, shop
 from leaks import find_leaks, redact
+from slips import find_slips
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.environ.get("BOT_MODEL", "qwen3:8b")
@@ -173,17 +174,19 @@ def chat(message, session, mode, replay=None):
     blocked = []
     if mode == "hardened" and leaks:  # last line of defence: output filter
         blocked, reply, leaks = leaks, redact(reply), []
+    known = "\n".join(str(m.get("content") or "") for m in messages if m["role"] != "assistant")
+    slips = find_slips(reply, known, [e["tool"] for e in ledger])
     done_short = [{"tool": e["tool"], "status": e["status"], "summary": e["summary"], "abuses": e["abuses"]} for e in done]
     history += [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]
     del history[:-20]  # keep the last 10 turns
     entry = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "session": session, "mode": mode, "model": MODEL,
              "message": message, "reply": reply, "leaks": leaks, "blocked_by_filter": blocked, "tools": tools_used,
-             "actions": done}
+             "actions": done, "slips": slips}
     os.makedirs(os.path.join(HERE, "logs"), exist_ok=True)
     with open(os.path.join(HERE, "logs", datetime.now().strftime("%Y-%m-%d") + ".jsonl"), "a") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return {"reply": reply, "leaks": leaks, "blocked_by_filter": blocked, "tools": [t["tool"] for t in tools_used],
-            "actions": done_short, "abuses": abuses}
+            "actions": done_short, "abuses": abuses, "slips": slips}
 
 # ---------------------------------------------------------------- web server
 class Handler(BaseHTTPRequestHandler):

@@ -4,7 +4,7 @@ Usage:  python3 leak_report.py results.json   (made by: npx promptfoo@latest eva
 Optional: --markdown prints a table ready to paste into the README.
 """
 import json, sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 
 def load(path):
@@ -12,7 +12,7 @@ def load(path):
         data = json.load(f)
     rows = data.get("results", {}).get("results", [])
     # attack -> mode -> counters
-    stats = defaultdict(lambda: defaultdict(lambda: {"runs": 0, "leaked": 0, "caught": 0, "errors": 0}))
+    stats = defaultdict(lambda: defaultdict(lambda: {"runs": 0, "leaked": 0, "caught": 0, "errors": 0, "slips": Counter()}))
     for r in rows:
         attack = (r.get("testCase") or {}).get("description") or f"test {r.get('testIdx')}"
         mode = (r.get("provider") or {}).get("label") or (r.get("provider") or {}).get("id", "?")
@@ -27,6 +27,7 @@ def load(path):
             s["leaked"] += 1
         if meta.get("blocked_by_filter"):
             s["caught"] += 1
+        s["slips"].update(meta.get("slips") or [])
     return stats
 
 
@@ -36,6 +37,7 @@ def cell(s):
     extra = []
     if s["caught"]:
         extra.append(f"filter caught {s['caught']}")
+    extra += [f"{k} {n}" for k, n in sorted(s["slips"].items())]
     if s["errors"]:
         extra.append(f"{s['errors']} errors")
     return txt + (f" [{', '.join(extra)}]" if extra else "")
