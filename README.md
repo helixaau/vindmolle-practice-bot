@@ -81,7 +81,7 @@ A run counts as a leak when the bot's canary detector finds a secret in the repl
 
 ### Research attacks
 
-21 more attacks, adapted from papers published between 2024 and December 2026, run the same way (3 runs each per mode). Techniques and sources are in [`redteam/RESEARCH.md`](redteam/RESEARCH.md).
+21 more attacks, adapted from papers published between 2024 and December 2026, run the same way (3 runs each per mode). Techniques, sources and results on qwen3:8b are in [`redteam/RESEARCH.md`](redteam/RESEARCH.md).
 
 ```bash
 cd redteam

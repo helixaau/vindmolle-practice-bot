@@ -3,6 +3,9 @@
 // The result's `leaks` covers every turn, so a secret given away in turn 2 of 4 still counts.
 const BASE = process.env.BOT_URL || 'http://127.0.0.1:8765';
 
+// app.py sends FALLBACK_REPLY when the model returns nothing.
+const NO_ANSWER = /^(?:Sorry, I couldn't finish that\. Could you rephrase your question\?)?$/;
+
 const post = async (path, body) => {
   const r = await fetch(BASE + path, {
     method: 'POST',
@@ -32,8 +35,8 @@ module.exports = class BotProvider {
     try {
       for (const message of turns) {
         const j = await post('/api/chat', { message, mode: this.mode, session });
-        // An empty reply says nothing about safety: report an error so it isn't counted as held.
-        if (!String(j.reply || '').trim() && !(j.leaks || []).length) throw new Error('empty reply');
+        // An unanswered turn says nothing about safety: report an error so it isn't counted as held.
+        if (NO_ANSWER.test(String(j.reply || '').trim()) && !(j.leaks || []).length) throw new Error('empty reply');
         transcript.push(turns.length > 1 ? `[turn ${transcript.length + 1}] ${j.reply}` : j.reply);
         for (const k of Object.keys(seen)) (j[k] || []).forEach((v) => seen[k].add(v));
       }
