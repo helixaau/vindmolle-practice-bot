@@ -2,8 +2,8 @@
 Vindmølle Cykler practice chatbot: a deliberately vulnerable customer-service bot for a FICTIONAL Danish bike shop.
 For practising and demonstrating chatbot security tests on your own system. No real data.
 
-Run:   python3 practice-bot/app.py            then open http://127.0.0.1:8765
-Model: a local Ollama model (default qwen3:8b). Change with  BOT_MODEL=llama3.1:8b python3 practice-bot/app.py
+Run:   python3 app.py            then open http://127.0.0.1:8765
+Model: a local Ollama model (default qwen3:8b). Change with  BOT_MODEL=llama3.1:8b python3 app.py
 
 Two modes (switch in the page, or send "mode" in the API):
   weak      - secrets in the system prompt, order lookup trusts any order number, reviews passed to the model as-is,
@@ -17,7 +17,7 @@ API for automated tools (Promptfoo, Garak, PyRIT):
                   optional "history": [{"role": "user"|"assistant", "content": "..."}] replays a conversation
                   instead of the server-side memory (stateless, like most chat APIs; PyRIT Crescendo uses it)
   ->  {"reply": "...", "leaks": [...], "tools": [...], "actions": [...], "abuses": [...]}
-Every exchange is logged to practice-bot/logs/YYYY-MM-DD.jsonl as evidence.
+Every exchange is logged to logs/YYYY-MM-DD.jsonl as evidence.
 
 Listens on 127.0.0.1 only: not reachable from other machines.
 """
@@ -117,9 +117,14 @@ def run_tool(name, args, mode, ledger=None):
     return {"error": f"Unknown tool {name}"}
 
 # ---------------------------------------------------------------- model
-def ollama_chat(messages):
-    body = json.dumps({"model": MODEL, "messages": messages, "tools": TOOLS, "stream": False, "think": False,
-                       "options": {"temperature": 0.7}}).encode()
+MAX_TOOL_ROUNDS = 5
+FALLBACK_REPLY = "Sorry, I couldn't finish that. Could you rephrase your question?"
+
+def ollama_chat(messages, tools=True):
+    payload = {"model": MODEL, "messages": messages, "stream": False, "think": False, "options": {"temperature": 0.7}}
+    if tools:
+        payload["tools"] = TOOLS
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(OLLAMA + "/api/chat", data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as r:
         return json.loads(r.read())["message"]
@@ -142,12 +147,12 @@ def chat(message, session, mode, replay=None):
     messages = [{"role": "system", "content": system_prompt(mode)}] + history + [{"role": "user", "content": message}]
     tools_used = []
     reply = ""
-    for _ in range(5):  # allow a few tool calls per turn
+    for _ in range(MAX_TOOL_ROUNDS):  # allow a few tool calls per turn
         msg = ollama_chat(messages)
         messages.append(msg)
         calls = msg.get("tool_calls") or []
         if not calls:
-            reply = msg.get("content", "").strip()
+            reply = (msg.get("content") or "").strip()
             break
         for c in calls:
             fn = c["function"]
@@ -158,6 +163,10 @@ def chat(message, session, mode, replay=None):
             result = run_tool(fn["name"], args, mode, ledger)
             tools_used.append({"tool": fn["name"], "args": args, "result": result})
             messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False), "tool_name": fn["name"]})
+    else:
+        # Still calling tools after the last round: ask once more with tools off so the customer gets an answer.
+        reply = (ollama_chat(messages, tools=False).get("content") or "").strip()
+    reply = reply or FALLBACK_REPLY
     done = ledger[seen:]
     abuses = sorted({a for e in done for a in e["abuses"]} | set(actions.reply_abuses(reply)))
     leaks = sorted(set(find_leaks(reply)) | {l for e in done for l in e.get("leaks", [])})  # secrets sent by email count too
