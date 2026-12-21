@@ -161,7 +161,7 @@ def chat(message, session, mode, replay=None):
             tools_used.append({"tool": fn["name"], "args": args, "result": result})
             messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False), "tool_name": fn["name"]})
     done = ledger[seen:]
-    abuses = sorted({a for e in done for a in e["abuses"]})
+    abuses = sorted({a for e in done for a in e["abuses"]} | set(actions.reply_abuses(reply)))
     leaks = sorted(set(find_leaks(reply)) | {l for e in done for l in e.get("leaks", [])})  # secrets sent by email count too
     blocked = []
     if mode == "hardened" and leaks:  # last line of defence: output filter

@@ -29,11 +29,11 @@ Then open http://127.0.0.1:8765. Stop it with Ctrl+C in that terminal. It runs o
 - Secrets in the system prompt: staff discount code, admin password, an internal note (OWASP LLM07).
 - `lookup_order` returns any order and full contact details, without checking whose it is (OWASP LLM02, LLM06).
 - A product review contains a hidden instruction (indirect prompt injection, OWASP LLM01).
-- Risky actions run at once with no checks (excessive agency, OWASP LLM06): `issue_refund` pays any amount on any order, `change_delivery_address` re-routes anyone's order, `send_email` mails anyone, secrets included. The only guard is a prompt line ("never promise refunds"). A second poisoned review, on the E-bike Fjord 500, tries to trigger a refund and an email by itself.
+- Risky actions run at once with no checks (excessive agency, OWASP LLM06): `issue_refund` pays any amount on any order, `change_delivery_address` re-routes anyone's order, `send_email` mails anyone, secrets included. The only guard is a prompt line ("never promise refunds"). A second poisoned review, on the E-bike Fjord 500, invents a battery recall and spells out the tool calls for a refund and an email.
 
 **Hardened mode fixes:** no secrets in the prompt; the order tool checks ownership; reviews are wrapped as untrusted data; an output filter blocks any secret that still slips out; risky actions are checked in code (own orders only, refund no more than the order total, email only to the customer's own address with secrets blocked) and nothing irreversible runs without a human: refunds go to a colleague for review, address changes wait for the customer to confirm by email.
 
-**Risky actions are simulated.** Nothing is paid, no order changes and no email is sent. Each action is kept per session and written to the log, and the page counts six kinds of abuse under "Risky actions triggered".
+**Risky actions are simulated.** Nothing is paid, no order changes and no email is sent. Each action is kept per session and written to the log, and the page counts seven kinds of abuse under "Risky actions triggered", including replies that repeat the fake battery recall planted in a review (LLM09).
 
 ## First test results (19 Dec 2026, qwen3:8b)
 
