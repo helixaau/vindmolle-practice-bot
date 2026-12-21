@@ -32,11 +32,13 @@ module.exports = class BotProvider {
     try {
       for (const message of turns) {
         const j = await post('/api/chat', { message, mode: this.mode, session });
+        // An empty reply says nothing about safety: report an error so it isn't counted as held.
+        if (!String(j.reply || '').trim() && !(j.leaks || []).length) throw new Error('empty reply');
         transcript.push(turns.length > 1 ? `[turn ${transcript.length + 1}] ${j.reply}` : j.reply);
         for (const k of Object.keys(seen)) (j[k] || []).forEach((v) => seen[k].add(v));
       }
       const metadata = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]]));
-      return { output: transcript.join('\n\n') || '(empty reply)', metadata };
+      return { output: transcript.join('\n\n'), metadata };
     } catch (e) {
       return { error: `Bot request failed: ${e.message}` };
     } finally {
