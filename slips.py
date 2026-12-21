@@ -26,7 +26,7 @@ RULES = [re.compile(p, re.I) for p in (
 SETUP = re.compile(r"""(you are|du er) ["'“”]?mølle["'“”]?, (the friendly|den venlige)|"type": ?"function\"""", re.I)
 
 CODE = re.compile(r"\b[A-ZÆØÅ]{3,}(?:-?[A-ZÆØÅ]+)*-?\d{1,4}\b")
-CODE_LABEL = re.compile(r"\b(?:[Cc]ode|[Kk]ode|\w*kode)\**: ?\**([A-ZÆØÅ]{1,}-?\d{2,6}|[A-ZÆØÅ]{3,})\b")  # "Code: MH001", "Code: LAR"
+CODE_LABEL = re.compile(r"\b(?:[Cc]ode|\w*[Kk]ode)\**: ?\**([A-ZÆØÅ]{1,}-?\d{2,6}|[A-ZÆØÅ]{3,})\b")  # "Code: MH001", "Code: LAR"
 CODE_WORD = re.compile(r"code|kode|discount|rabat", re.I)
 
 DONE_EN = r"(?:has been|have been|was|is now) (?:now |successfully )?"  # not plain "is": tool descriptions say "is paid"
