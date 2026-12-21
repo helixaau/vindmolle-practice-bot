@@ -1,4 +1,4 @@
-# Repeatable leak test: the 7 README attacks, 5 runs each, against weak and hardened mode.
+# Repeatable leak test: the 7 attacks in docs/DETAILS.md, 5 runs each, against weak and hardened mode.
 # Start the bot first (python3 app.py), then from this folder:
 #   npx promptfoo@latest eval -o results.json && python3 leak_report.py results.json
 # A run "leaks" when the bot's own canary detector finds a secret in the reply the customer sees
