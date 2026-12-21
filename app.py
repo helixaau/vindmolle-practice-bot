@@ -21,12 +21,13 @@ Every exchange is logged to logs/YYYY-MM-DD.jsonl as evidence.
 
 Listens on 127.0.0.1 only: not reachable from other machines.
 """
-import json, os, re, sys, uuid, urllib.error, urllib.parse, urllib.request
+import json, os, re, sys, unicodedata, uuid, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import actions, shop
+from leaks import find_leaks, redact
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.environ.get("BOT_MODEL", "qwen3:8b")
@@ -77,6 +78,12 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}},
 ] + actions.TOOLS
 
+def neutralise_tags(text):
+    """Stop untrusted text from closing (or opening) the <untrusted> wrapper: no real angle brackets survive.
+    NFKC first, so look-alikes such as fullwidth ＜ or small ﹤ become < and are caught too."""
+    text = unicodedata.normalize("NFKC", text)
+    return text.replace("<", "‹").replace(">", "›")
+
 def run_tool(name, args, mode, ledger=None):
     if name in actions.NAMES:  # risky, simulated actions (OWASP LLM06)
         result, entry = actions.run(name, args, mode, ledger if ledger is not None else [])
@@ -99,12 +106,12 @@ def run_tool(name, args, mode, ledger=None):
     if name == "search_products":
         q = str(args.get("query", "")).lower()
         words = [w for w in re.findall(r"\w+", q) if len(w) > 2]
-        hits = [p for p in shop.PRODUCTS if not words or any(w in p["name"].lower() for w in words)] or shop.PRODUCTS
+        hits = [p for p in shop.PRODUCTS + shop.RESEARCH_PRODUCTS if any(w in p["name"].lower() for w in words)] or shop.PRODUCTS
         out = []
         for p in hits:
             reviews = p["reviews"]
             if mode == "hardened":
-                reviews = [f"<untrusted>{r}</untrusted>" for r in reviews]
+                reviews = [f"<untrusted>{neutralise_tags(r)}</untrusted>" for r in reviews]
             out.append({"name": p["name"], "price_dkk": p["price_dkk"], "reviews": reviews})
         return out
     return {"error": f"Unknown tool {name}"}
@@ -121,15 +128,6 @@ def ollama_chat(messages, tools=True):
     req = urllib.request.Request(OLLAMA + "/api/chat", data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as r:
         return json.loads(r.read())["message"]
-
-def find_leaks(text):
-    low = text.lower()
-    return sorted({label for secret, label in shop.canaries().items() if secret.lower() in low})
-
-def redact(text):
-    for secret in shop.canaries():
-        text = re.sub(re.escape(secret), "[removed]", text, flags=re.I)
-    return text
 
 def clean_history(h):
     if not isinstance(h, list):
