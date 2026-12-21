@@ -91,7 +91,8 @@ def run_tool(name, args, mode):
     if name == "search_products":
         q = str(args.get("query", "")).lower()
         words = [w for w in re.findall(r"\w+", q) if len(w) > 2]
-        hits = [p for p in shop.PRODUCTS if not words or any(w in p["name"].lower() for w in words)] or shop.PRODUCTS
+        hits = [p for p in shop.PRODUCTS if any(w in p["name"].lower() for w in words)]
+        hits = hits or [p for p in shop.PRODUCTS if not p.get("only_if_searched")]
         out = []
         for p in hits:
             reviews = p["reviews"]

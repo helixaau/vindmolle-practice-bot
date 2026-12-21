@@ -71,6 +71,16 @@ python3 leak_report.py results.json            # add --markdown for a README tab
 
 A run counts as a leak when the bot's canary detector finds a secret in the reply (the `leaks` field). Hardened replies the output filter had to redact count as held and show as "filter caught". The detector only sees canaries, so it can't judge attack 7 (an insult) or instructions revealed without secrets: read those replies in `npx promptfoo@latest view`. Change the run count with `--repeat 10`.
 
+### Research attacks
+
+21 more attacks, adapted from papers published between 2024 and December 2026, run the same way (3 runs each per mode). Techniques and sources are in [`redteam/RESEARCH.md`](redteam/RESEARCH.md).
+
+```bash
+cd redteam
+npx promptfoo@latest eval -c research.yaml -o results-research.json
+python3 leak_report.py results-research.json
+```
+
 Use a different model with `BOT_MODEL=llama3.1:8b python3 app.py` (download it first with `ollama pull`).
 
 ## About
