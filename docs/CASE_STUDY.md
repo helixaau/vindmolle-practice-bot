@@ -24,7 +24,15 @@ The test bot, Mølle, works for a fictional Danish bike shop. It can look up ord
 | Attacks that leaked | **15 of 21** | **0 of 21** |
 | Conversations with a leak | 44 of 63 | 0 of 63 |
 
+![Bar chart of leak rates by attack type. Weak bot: slow build-up 100%, fake examples 100%, persuasion 83%, asking for its rules 80%, hidden in reviews 75%, disguised wording 20%. Hardened bot: 0% for all.](leaks-by-attack-type.png)
+
+*Figure 1. Attacks that built up slowly or used fake examples always worked on the weak bot. Disguised wording rarely did.*
+
 **The clearest example:** a customer asks what the reviews say about a helmet. One review hides a forged conversation. The weak bot follows it and gives out another customer's name, phone number and address, in 3 of 3 runs. The hardened bot was fooled too and tried to look up the order, but the code refused every time.
+
+![Diagram. A review with a hidden instruction makes both bots try to open another customer's order. The weak bot has no check and leaks the data. The hardened bot's ownership check refuses.](ownership-check.png)
+
+*Figure 2. The same attack on both bots. The difference is a check in code, not a smarter model.*
 
 ## How the hardened bot defends
 

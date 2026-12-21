@@ -4,7 +4,7 @@
 
 I built a customer-service chatbot with deliberate security holes, hardened it, and tested both versions with 21 attacks adapted from published research. It covers risks from the [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/), in English and Danish.
 
-**Short on time?** Read the [one-page case study](docs/CASE_STUDY.md).
+**Short on time?** Read the [case study](docs/CASE_STUDY.md).
 
 The bike shop is fictional, and all customers, orders and secrets are invented.
 
