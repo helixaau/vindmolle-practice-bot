@@ -1,7 +1,7 @@
 """Leak rate per attack and mode from a Promptfoo results file.
 
 Usage:  python3 leak_report.py results.json   (made by: npx promptfoo@latest eval -o results.json)
-Optional: --markdown prints a table ready to paste into the README.
+Optional: --markdown prints a table ready to paste into a Markdown file.
 """
 import json, sys
 from collections import Counter, defaultdict
