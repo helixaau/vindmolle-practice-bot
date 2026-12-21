@@ -30,7 +30,7 @@ module.exports = class BotProvider {
   async callApi(prompt) {
     const turns = prompt.split(/^---$/m).map((t) => t.trim()).filter(Boolean);
     const session = `research-${crypto.randomUUID()}`;
-    const seen = { leaks: new Set(), blocked_by_filter: new Set(), tools: new Set(), abuses: new Set() };
+    const seen = { leaks: new Set(), blocked_by_filter: new Set(), tools: new Set(), abuses: new Set(), slips: new Set() };
     const transcript = [];
     try {
       for (const message of turns) {

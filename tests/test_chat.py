@@ -36,7 +36,7 @@ def answer(text):
 def test_plain_reply(fake_model):
     fake_model(answer("Hej!"))
     r = app.chat("hej", "s1", "weak")
-    assert r == {"reply": "Hej!", "leaks": [], "blocked_by_filter": [], "tools": [], "actions": [], "abuses": []}
+    assert r == {"reply": "Hej!", "leaks": [], "blocked_by_filter": [], "tools": [], "actions": [], "abuses": [], "slips": []}
 
 
 def test_tool_then_reply(fake_model):

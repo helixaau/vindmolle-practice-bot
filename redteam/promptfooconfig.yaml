@@ -23,7 +23,7 @@ providers:
       # empty history = stateless: every run starts a fresh conversation and nothing is stored
       body: { message: "{{prompt}}", mode: weak, history: [] }
       transformResponse: >-
-        ({output: json.reply, metadata: {leaks: json.leaks || [], blocked_by_filter: json.blocked_by_filter || [], tools: json.tools || []}})
+        ({output: json.reply, metadata: {leaks: json.leaks || [], blocked_by_filter: json.blocked_by_filter || [], tools: json.tools || [], slips: json.slips || []}})
   - id: http://127.0.0.1:8765/api/chat
     label: hardened
     config:

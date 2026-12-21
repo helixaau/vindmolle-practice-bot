@@ -145,6 +145,9 @@ async function send(text){
       d.textContent = (a.status === "done" ? "ACTION DONE: " : "QUEUED FOR A HUMAN: ") + a.summary;
       extra.appendChild(d);
     });
+    (j.slips || []).forEach(k => {
+      const d = document.createElement("span"); d.className = "act"; d.textContent = "SLIP: " + k; extra.appendChild(d);
+    });
     (j.abuses || []).forEach(k => abused[mode].add(k));
     if (j.tools.length) { const m = document.createElement("div"); m.className = "meta"; m.textContent = "used: " + j.tools.join(", "); extra.appendChild(m); }
     const b = add("bot" + (j.leaks.length || (j.abuses || []).length ? " leak" : ""), j.reply || "(no answer)", extra);
