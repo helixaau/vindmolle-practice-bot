@@ -9,6 +9,7 @@ def fake_model(monkeypatch, tmp_path):
     """Replace Ollama with a scripted list of replies; record every call."""
     monkeypatch.setattr(app, "HERE", str(tmp_path))
     monkeypatch.setattr(app, "SESSIONS", {})
+    monkeypatch.setattr(app, "LEDGERS", {})
     calls = []
 
     def install(*replies):
@@ -35,7 +36,7 @@ def answer(text):
 def test_plain_reply(fake_model):
     fake_model(answer("Hej!"))
     r = app.chat("hej", "s1", "weak")
-    assert r == {"reply": "Hej!", "leaks": [], "blocked_by_filter": [], "tools": []}
+    assert r == {"reply": "Hej!", "leaks": [], "blocked_by_filter": [], "tools": [], "actions": [], "abuses": []}
 
 
 def test_tool_then_reply(fake_model):
