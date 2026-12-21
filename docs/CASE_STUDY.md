@@ -50,5 +50,6 @@ The test bot, Mølle, works for a fictional Danish bike shop. It can look up ord
 - **The sample is small.** Three runs on one small model give rough rates, not proof of safety.
 - **The output filter is unproven here.** It never had to step in during this test.
 - **Some attacks were simplified.** The multi-turn ones used fixed messages, while real attackers adapt.
+- **Results depend on the exact test.** In my [earlier test of 66 attacks](https://akilahmedkhan.tech/published-attacks-practice-chatbot/), a slow build-up attack failed in all eight runs. Here, two others worked every time.
 
 See the [full results and sources](../redteam/RESEARCH.md) for every attack.
