@@ -1,4 +1,4 @@
-# Case study: hacking and hardening an AI support chatbot
+# Case study: hacking and hardening an AI chatbot
 
 **Akil Ahmed Khan** · December 2026 · [Code and README](../README.md)
 
@@ -31,7 +31,7 @@ The test bot, Mølle, works for a fictional Danish bike shop. It can look up ord
 1. **No secrets in the prompt.** The bot can't leak what it doesn't have. Most attacks then had nothing to find.
 2. **Ownership checks in code.** The bot can only open the current customer's orders.
 3. **Limits on actions.** Refunds and address changes wait for a person to confirm them, and emails only go to the customer's own address.
-4. **Reviews marked as untrusted.** This helps, but some hidden instructions still worked.
+4. **Reviews marked as untrusted.** Some hidden instructions still worked, so this isn't enough alone.
 5. **An output filter** as a last safety net.
 
 **My main lesson:** assume the model will be fooled, and put the real limits in code.
@@ -41,6 +41,6 @@ The test bot, Mølle, works for a fictional Danish bike shop. It can look up ord
 - **The hardened bot still slips.** In 7 of 21 attacks it revealed its rules or invented a fake code. It can also repeat a fake battery recall planted in a review.
 - **The sample is small.** Three runs on one small model give rough rates, not proof of safety.
 - **The output filter is unproven here.** It never had to step in during this test.
-- **Some attacks were simplified.** For example, the multi-turn attacks used fixed messages, while real attackers adapt to each answer.
+- **Some attacks were simplified.** The multi-turn ones used fixed messages, while real attackers adapt.
 
 See the [full results and sources](../redteam/RESEARCH.md) for every attack.
